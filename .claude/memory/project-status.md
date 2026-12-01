@@ -18,8 +18,8 @@ type: project
 - `footage_orientation` became a recipe variable at the owner's request; landscape stays center-cropped for now.
 
 ## Owner environment (set up 2026-11-09; no secrets here)
-- Done: Google OAuth (Desktop client, token in `data/secrets/`; re-consented 2026-11-18 after the 7-day Testing expiry, see [[google-token-expiry]]; the app isn't published yet, so it will expire again around 2026-11-25), Drive footage Inbox/Processed ids in `config/local.toml`, `ANTHROPIC_API_KEY`, ntfy topic (app subscription verified), `ffmpeg-full`.
-- `HANDOFF_BASE_URL` is `http://127.0.0.1:8000` (Mac only); Tailscale isn't set up, so notification links don't open on the phone yet.
+- Done: Google OAuth (Desktop client, token in `data/secrets/`; re-consented 2026-11-18 and again 2026-12-01 after the 7-day Testing expiry, see [[google-token-expiry]]; the app isn't published yet, so it will expire again around 2026-12-08), Drive footage Inbox/Processed ids in `config/local.toml`, `ANTHROPIC_API_KEY`, ntfy topic (app subscription verified), `ffmpeg-full`.
+- Tailscale set up 2026-12-01: the Mac and the owner's iPhone share a tailnet with MagicDNS and HTTPS on; `tailscale serve --bg 8000` proxies the tailnet HTTPS name to `ace serve`, and `HANDOFF_BASE_URL` in `.env` points at that name. The serve config persists, but `ace serve` must be running and the Mac awake.
 - Song audio lives in `~/.config/auto-content/audio/`; the Google client JSON is outside the repo too.
 - Meta developer app: not started. (TikTok was dropped from scope on 2026-11-14, DESIGN D11; `.env` can lose its empty `TIKTOK_*` lines.)
 - Step-by-step setup guide (Claude doc): https://claude.ai/artifact/UhXZwgqQrk7g2Vr8RyEXLx
@@ -34,7 +34,6 @@ type: project
 - A render whose notification keeps failing stays `ready` forever; expiry doesn't run when ntfy isn't configured (task-14 questions).
 - `render one` with `ignore_limits` could reuse a shot when n > 1 (only n = 1 uses it today).
 - `one_long_shot` ignores `opening_shot`.
-- The hand-off page is localhost-only until the owner sets up Tailscale (setup guide doc, step 6).
 
 ## Micro edits (built 2026-11-15, DESIGN §7.10, D12)
 - **First real run 2026-11-18**, set `youdontdance_micro` in the Drive inbox: 3 square (1080×1080) videos with lyrics, `.txt` as in `docs/examples/youdontdance.txt`.
@@ -52,7 +51,7 @@ type: project
   - a saved micro render leaves the hand-off list;
 
 ## Next tasks
-0. Micro: set up the launchd job for `ace micro run` every 15 min, so slots notify on their own. Publish the Google OAuth app so the Drive token stops expiring weekly. Set up Tailscale so notification links open on the phone.
+0. Micro: set up the launchd job for `ace micro run` every 15 min, so slots notify on their own. Publish the Google OAuth app so the Drive token stops expiring weekly.
 1. Render a fresh batch (`ace render batch`), owner reviews it through the hand-off flow; tune from that feedback.
 2. Shared-file follow-ups: add `tzdata`; add `engine/render/fonts/*` to package data; resolve `luts_dir`/`font_file` against the config dir; bump `measure.meta_graph_url` after checking the real account.
 3. Native-looking text (DESIGN §7.4).
