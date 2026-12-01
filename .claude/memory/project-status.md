@@ -56,7 +56,7 @@ type: project
   - a saved micro render leaves the hand-off list;
 
 ## Next tasks
-0. Micro: publish the Google OAuth app so the Drive token stops expiring weekly.
+0. Micro: the owner decided on 2026-12-01 not to publish the Google OAuth app, so the Drive token expires every 7 days and needs `ace auth google` again.
 1. Render a fresh batch (`ace render batch`), owner reviews it through the hand-off flow; tune from that feedback.
 2. Shared-file follow-ups: add `tzdata`; add `engine/render/fonts/*` to package data; resolve `luts_dir`/`font_file` against the config dir; bump `measure.meta_graph_url` after checking the real account.
 3. Native-looking text (DESIGN §7.4).
