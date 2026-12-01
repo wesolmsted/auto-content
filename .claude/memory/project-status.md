@@ -26,6 +26,11 @@ type: project
 - Local DB (2026-11-18): at migration 0005 (head). Backups from today's steps are in `tmp/engine-before-*-2026-11-18.sqlite3`.
 - Micro font: `config/local.toml` has `[micro] font_file = "~/.config/auto-content/fonts/Helvetica-Bold.ttf"`, the Bold face extracted from macOS `Helvetica.ttc` with `tmp/extract_helvetica_bold.py` (run via `uvx --from fonttools`). Not in git (licensed font).
 - Recipe renders (2026-11-14): renders 1–5 and their recipe rows were deleted unreviewed, with render files removed and shot `use_count`/`last_used_at` reset. Kept: 3 footage files, 88 tagged shots, 1 song, snippets 1–6 (1–3 inactive). Pre-cleanup backup in `tmp/engine-before-cleanup-2026-11-14.sqlite3`.
+- Micro schedule (2026-12-01): the owner wants one micro notification a day at 17:00 ET, so `config/local.toml` sets `[micro] post_times = [17:00:00]`.
+- launchd agents (2026-12-01, not in git) in `~/Library/LaunchAgents/`:
+  - `com.autocontent.micro-run` runs `uv run ace micro run` at :00/:15/:30/:45;
+  - `com.autocontent.handoff-serve` keeps `uv run ace serve` alive.
+  Both run from the repo dir with PATH including `~/.local/bin` and `/opt/homebrew/bin`, and log to `data/logs/`. Reload one with `launchctl bootout gui/$(id -u) <plist>` then `launchctl bootstrap gui/$(id -u) <plist>`. A sleeping Mac delays them; a 17:00 slot is skipped if no run happens that day before 17:30.
 - To test notifications outside 16:00–19:00 ET, set `ACE_NOTIFY__QUIET_HOURS__START=00:00:00` and `ACE_NOTIFY__QUIET_HOURS__END=00:00:00`.
 
 ## Open items
@@ -51,7 +56,7 @@ type: project
   - a saved micro render leaves the hand-off list;
 
 ## Next tasks
-0. Micro: set up the launchd job for `ace micro run` every 15 min, so slots notify on their own. Publish the Google OAuth app so the Drive token stops expiring weekly.
+0. Micro: publish the Google OAuth app so the Drive token stops expiring weekly.
 1. Render a fresh batch (`ace render batch`), owner reviews it through the hand-off flow; tune from that feedback.
 2. Shared-file follow-ups: add `tzdata`; add `engine/render/fonts/*` to package data; resolve `luts_dir`/`font_file` against the config dir; bump `measure.meta_graph_url` after checking the real account.
 3. Native-looking text (DESIGN §7.4).
