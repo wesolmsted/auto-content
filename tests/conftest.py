@@ -1,12 +1,28 @@
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from sqlalchemy.orm import Session
 
+import engine.config
 from engine.db.migrate import upgrade_to_head
 from engine.db.session import create_db_engine, make_session_factory
 from tests.fixtures import make_fixtures
+
+OWNER_LOCAL_CONFIG = Path(__file__).resolve().parents[1] / "config" / "local.toml"
+_read_toml = engine.config._read_toml
+
+
+def _read_toml_ignoring_owner_overrides(path: Path) -> dict[str, Any]:
+    if path.resolve() == OWNER_LOCAL_CONFIG:
+        return {}
+    return _read_toml(path)
+
+
+# Tests load the repo's config/default.toml; the owner's git-ignored local.toml must not change
+# their expectations. Patched at import so module-level settings in test files see it too.
+engine.config._read_toml = _read_toml_ignoring_owner_overrides
 
 
 @pytest.fixture
