@@ -28,7 +28,7 @@ type: project
 - Recipe renders (2026-11-14): renders 1–5 and their recipe rows were deleted unreviewed, with render files removed and shot `use_count`/`last_used_at` reset. Kept: 3 footage files, 88 tagged shots, 1 song, snippets 1–6 (1–3 inactive). Pre-cleanup backup in `tmp/engine-before-cleanup-2026-11-14.sqlite3`.
 - Micro schedule (2026-12-01): the owner wants one micro notification a day at 17:00 ET, so `config/local.toml` sets `[micro] post_times = [17:00:00]` and `late_grace_minutes = 420`: if the Mac sleeps through 17:00, the render and notification happen on the first wake before midnight; after that the slot is skipped (an unnotified render is superseded).
 - launchd agents (2026-12-01, not in git) in `~/Library/LaunchAgents/`:
-  - `com.autocontent.micro-run` runs `uv run ace micro run` at :00/:15/:30/:45;
+  - `com.autocontent.micro-run` runs `uv run ace micro run` every 15 min from 17:00 to 23:45 (Mac time zone, America/New_York; 28 runs a day, chosen 2026-12-01 to keep wake catch-up and notification retries for the 17:00 slot only);
   - `com.autocontent.handoff-serve` keeps `uv run ace serve` alive.
   Both run from the repo dir with PATH including `~/.local/bin` and `/opt/homebrew/bin`, and log to `data/logs/`. Reload one with `launchctl bootout gui/$(id -u) <plist>` then `launchctl bootstrap gui/$(id -u) <plist>`. A sleeping Mac delays them until it wakes.
 - To test notifications outside 16:00–19:00 ET, set `ACE_NOTIFY__QUIET_HOURS__START=00:00:00` and `ACE_NOTIFY__QUIET_HOURS__END=00:00:00`.
