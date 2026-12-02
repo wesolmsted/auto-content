@@ -6,7 +6,7 @@ Quiet hours don't apply: the slots are the timing.
 import logging
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from engine.config import Settings
@@ -21,12 +21,21 @@ JOB = "micro_notify"
 
 
 def supersede_expired_micro(session: Session, settings: Settings, now: datetime) -> int:
-    """Move `ready` micro renders notified more than `micro.expire_hours` ago to `superseded`.
-    One not notified yet never expires. Returns how many moved. Flushes; the caller commits."""
-    cutoff = now - timedelta(hours=settings.micro.expire_hours)
+    """Move `ready` micro renders to `superseded` when they were notified more than
+    `micro.expire_hours` ago, or were never notified and their slot is more than
+    `micro.late_grace_minutes` past. Returns how many moved. Flushes; the caller commits."""
+    notified_cutoff = now - timedelta(hours=settings.micro.expire_hours)
+    slot_cutoff = now - timedelta(minutes=settings.micro.late_grace_minutes)
     expired = session.scalars(
         select(MicroRenderRow).where(
-            MicroRenderRow.status == MicroRenderStatus.READY, MicroRenderRow.notified_at < cutoff
+            MicroRenderRow.status == MicroRenderStatus.READY,
+            or_(
+                MicroRenderRow.notified_at < notified_cutoff,
+                and_(
+                    MicroRenderRow.notified_at.is_(None),
+                    MicroRenderRow.scheduled_for < slot_cutoff,
+                ),
+            ),
         )
     ).all()
     for render in expired:

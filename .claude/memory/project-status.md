@@ -26,15 +26,14 @@ type: project
 - Local DB (2026-11-18): at migration 0005 (head). Backups from today's steps are in `tmp/engine-before-*-2026-11-18.sqlite3`.
 - Micro font: `config/local.toml` has `[micro] font_file = "~/.config/auto-content/fonts/Helvetica-Bold.ttf"`, the Bold face extracted from macOS `Helvetica.ttc` with `tmp/extract_helvetica_bold.py` (run via `uvx --from fonttools`). Not in git (licensed font).
 - Recipe renders (2026-11-14): renders 1–5 and their recipe rows were deleted unreviewed, with render files removed and shot `use_count`/`last_used_at` reset. Kept: 3 footage files, 88 tagged shots, 1 song, snippets 1–6 (1–3 inactive). Pre-cleanup backup in `tmp/engine-before-cleanup-2026-11-14.sqlite3`.
-- Micro schedule (2026-12-01): the owner wants one micro notification a day at 17:00 ET, so `config/local.toml` sets `[micro] post_times = [17:00:00]`.
+- Micro schedule (2026-12-01): the owner wants one micro notification a day at 17:00 ET, so `config/local.toml` sets `[micro] post_times = [17:00:00]` and `late_grace_minutes = 420`: if the Mac sleeps through 17:00, the render and notification happen on the first wake before midnight; after that the slot is skipped (an unnotified render is superseded).
 - launchd agents (2026-12-01, not in git) in `~/Library/LaunchAgents/`:
   - `com.autocontent.micro-run` runs `uv run ace micro run` at :00/:15/:30/:45;
   - `com.autocontent.handoff-serve` keeps `uv run ace serve` alive.
-  Both run from the repo dir with PATH including `~/.local/bin` and `/opt/homebrew/bin`, and log to `data/logs/`. Reload one with `launchctl bootout gui/$(id -u) <plist>` then `launchctl bootstrap gui/$(id -u) <plist>`. A sleeping Mac delays them; a 17:00 slot is skipped if no run happens that day before 17:30.
+  Both run from the repo dir with PATH including `~/.local/bin` and `/opt/homebrew/bin`, and log to `data/logs/`. Reload one with `launchctl bootout gui/$(id -u) <plist>` then `launchctl bootstrap gui/$(id -u) <plist>`. A sleeping Mac delays them until it wakes.
 - To test notifications outside 16:00–19:00 ET, set `ACE_NOTIFY__QUIET_HOURS__START=00:00:00` and `ACE_NOTIFY__QUIET_HOURS__END=00:00:00`.
 
 ## Open items
-- Tests that call `load_settings(REPO_CONFIG_DIR)` also read the owner's git-ignored `config/local.toml`, so local overrides leak into them (found 2026-11-18 when `micro.font_file` changed a micro args test; that test now clears it). Fix: a test helper that loads `default.toml` only.
 - Q13 caption-match `min_score`: tune with real data.
 - A render whose notification keeps failing stays `ready` forever; expiry doesn't run when ntfy isn't configured (task-14 questions).
 - `render one` with `ignore_limits` could reuse a shot when n > 1 (only n = 1 uses it today).

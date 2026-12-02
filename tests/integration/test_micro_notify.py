@@ -143,10 +143,11 @@ def test_sending_without_a_handoff_base_url_raises(db_session: Session) -> None:
         send_due_micro_notifications(db_session, FakeNotifier(), settings, SLOT)
 
 
-def make_settings(expire_hours: int) -> Settings:
-    return SETTINGS.model_copy(
-        update={"micro": SETTINGS.micro.model_copy(update={"expire_hours": expire_hours})}
+def make_settings(expire_hours: int = 24, late_grace_minutes: int = 30) -> Settings:
+    micro = SETTINGS.micro.model_copy(
+        update={"expire_hours": expire_hours, "late_grace_minutes": late_grace_minutes}
     )
+    return SETTINGS.model_copy(update={"micro": micro})
 
 
 def test_expiry_counts_from_notified_at_strictly(db_session: Session) -> None:
@@ -154,7 +155,7 @@ def test_expiry_counts_from_notified_at_strictly(db_session: Session) -> None:
     expired = add_render(db_session, notified_at=now - timedelta(hours=24, seconds=1))
     at_cutoff = add_render(db_session, notified_at=now - timedelta(hours=24))
     recent = add_render(db_session, notified_at=now - timedelta(hours=1))
-    never_notified = add_render(db_session, notified_at=None)
+    never_notified = add_render(db_session, scheduled_for=now, notified_at=None)
     downloaded = add_render(
         db_session,
         status=MicroRenderStatus.DOWNLOADED,
@@ -181,3 +182,27 @@ def test_expiry_uses_micro_expire_hours(db_session: Session) -> None:
     assert supersede_expired_micro(db_session, make_settings(6), now) == 1
     db_session.refresh(render)
     assert render.status is MicroRenderStatus.SUPERSEDED
+
+
+def test_an_unnotified_render_is_superseded_once_its_slot_is_past_the_late_grace(
+    db_session: Session,
+) -> None:
+    settings = make_settings(late_grace_minutes=420)
+    at_cutoff = add_render(db_session, scheduled_for=SLOT)
+    past_cutoff = add_render(db_session, scheduled_for=SLOT - timedelta(seconds=1))
+    notified = add_render(db_session, scheduled_for=SLOT - timedelta(hours=1), notified_at=SLOT)
+    now = SLOT + timedelta(minutes=420)
+
+    assert supersede_expired_micro(db_session, settings, now) == 1
+
+    db_session.commit()
+    assert statuses(db_session) == {
+        at_cutoff.id: MicroRenderStatus.READY,
+        past_cutoff.id: MicroRenderStatus.SUPERSEDED,
+        notified.id: MicroRenderStatus.READY,
+    }
+    notifier = FakeNotifier()
+    assert send_due_micro_notifications(db_session, notifier, settings, now) == 1
+    assert [notification.click_url for notification in notifier.sent] == [
+        f"https://mac.tailnet.test/micro/{at_cutoff.id}"
+    ]
